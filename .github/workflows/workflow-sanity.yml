@@ -60,5 +60,14 @@ jobs:
             - name: Checkout
               uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
 
+            - name: Set up Go
+              uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+              with:
+                  go-version: '1.24'
+                  cache: false
+
+            - name: Install actionlint
+              run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.11
+
             - name: Lint GitHub workflows
-              uses: rhysd/actionlint@393031adb9afb225ee52ae2ccd7a5af5525e03e8 # v1.7.11
+              run: actionlint -config-file .github/actionlint.yaml

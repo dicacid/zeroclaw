@@ -19,7 +19,6 @@ Selected allowlist patterns:
 - `lycheeverse/lychee-action@*`
 - `EmbarkStudios/cargo-deny-action@*`
 - `rustsec/audit-check@*`
-- `rhysd/actionlint@*`
 - `softprops/action-gh-release@*`
 - `sigstore/cosign-installer@*`
 - `useblacksmith/*` (Blacksmith self-hosted runner infrastructure)
@@ -85,6 +84,9 @@ Latest sweep notes:
     - Added allowlist pattern: `rustsec/audit-check@*`
     - Replaced inline `cargo install cargo-audit` execution with pinned `rustsec/audit-check@69366f33c96575abad1ee0dba8212993eecbe998` in `security.yml`
     - Supersedes floating-version proposal in #588 while keeping action source policy explicit
+- 2026-02-25: Replaced `rhysd/actionlint` Docker action with `actions/setup-go` + `go install actionlint@v1.7.11` in `workflow-sanity.yml`
+    - Removed allowlist pattern: `rhysd/actionlint@*` (no longer used in any workflow)
+    - `actions/setup-go` is covered by the existing `actions/*` wildcard; no new allowlist entry required
 
 ## Rollback
 
