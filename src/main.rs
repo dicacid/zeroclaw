@@ -71,6 +71,7 @@ mod multimodal;
 mod observability;
 mod onboard;
 mod peripherals;
+mod plugins;
 mod providers;
 mod runtime;
 mod security;
@@ -326,6 +327,34 @@ Examples:
     Skills {
         #[command(subcommand)]
         skill_command: SkillCommands,
+    },
+
+    /// Discover and manage knowledge-work plugin marketplaces
+    #[command(long_about = "\
+Discover and manage knowledge-work plugin marketplaces.
+
+Lists configured plugin marketplaces (GitHub repositories) and all
+known plugins, showing which are enabled for the current workspace.
+
+Configure marketplaces and plugins in config.toml:
+
+  [[plugins.marketplaces]]
+  name = \"anthropics/knowledge-work-plugins\"
+  repo = \"anthropics/knowledge-work-plugins\"
+
+  [[plugins.known_plugins]]
+  id          = \"research-assistant\"
+  marketplace = \"anthropics/knowledge-work-plugins\"
+  skills      = [\"search\", \"summarize\"]
+
+  [plugins]
+  enabled_plugins = [\"research-assistant\"]
+
+Examples:
+  zeroclaw plugins list")]
+    Plugins {
+        #[command(subcommand)]
+        plugin_command: plugins::PluginCommands,
     },
 
     /// Migrate data from other agent runtimes
@@ -1004,6 +1033,8 @@ async fn main() -> Result<()> {
         } => integrations::handle_command(integration_command, &config),
 
         Commands::Skills { skill_command } => skills::handle_command(skill_command, &config),
+
+        Commands::Plugins { plugin_command } => plugins::handle_command(plugin_command, &config),
 
         Commands::Migrate { migrate_command } => {
             migration::handle_command(migrate_command, &config).await

@@ -515,6 +515,96 @@ Notes:
 - Place `.md`/`.txt` datasheet files named by board (e.g. `nucleo-f401re.md`, `rpi-gpio.md`) in `datasheet_dir` for RAG retrieval.
 - See [hardware-peripherals-design.md](hardware-peripherals-design.md) for board protocol and firmware notes.
 
+## Plugin Marketplaces (`[plugins]`)
+
+ZeroClaw supports knowledge-work plugin marketplaces — GitHub repositories that
+publish plugin manifests exposing named skills (capabilities) to the agent.
+
+### Workflow
+
+1. Declare one or more marketplace sources under `[[plugins.marketplaces]]`.
+2. Declare plugins from those marketplaces under `[[plugins.known_plugins]]`.
+3. Enable specific plugins for the current workspace via `enabled_plugins`.
+4. Run `zeroclaw plugins list` to verify the configuration.
+
+### Keys
+
+| Key | Default | Purpose |
+|---|---|---|
+| `enabled_plugins` | `[]` | Plugin IDs enabled for this workspace |
+
+#### `[[plugins.marketplaces]]`
+
+| Key | Default | Purpose |
+|---|---|---|
+| `name` | _required_ | Human-readable marketplace label (used as a key in `known_plugins`) |
+| `repo` | _required_ | GitHub repository in `owner/repo` format |
+| `path` | unset | Optional sub-path inside the repo where manifests live |
+
+#### `[[plugins.known_plugins]]`
+
+| Key | Default | Purpose |
+|---|---|---|
+| `id` | _required_ | Stable plugin identifier — used in `enabled_plugins` and CLI output |
+| `marketplace` | _required_ | Must match a `[[plugins.marketplaces]]` `name` value |
+| `name` | same as `id` | Human-readable display name |
+| `description` | `""` | Short description of the plugin |
+| `version` | `"0.1.0"` | Plugin version string |
+| `skills` | `[]` | Skill (capability) names this plugin exposes |
+
+### Example
+
+```toml
+# Declare a marketplace source
+[[plugins.marketplaces]]
+name = "anthropics/knowledge-work-plugins"
+repo = "anthropics/knowledge-work-plugins"
+
+# Declare known plugins from that marketplace
+[[plugins.known_plugins]]
+id          = "research-assistant"
+marketplace = "anthropics/knowledge-work-plugins"
+name        = "Research Assistant"
+description = "Structured research, citation, and summarisation workflows."
+version     = "1.0.0"
+skills      = ["search", "summarize", "cite"]
+
+[[plugins.known_plugins]]
+id          = "writing-assistant"
+marketplace = "anthropics/knowledge-work-plugins"
+name        = "Writing Assistant"
+description = "Long-form writing, editing, and formatting support."
+version     = "1.0.0"
+skills      = ["draft", "edit", "format"]
+
+# Enable plugins for this workspace
+[plugins]
+enabled_plugins = ["research-assistant"]
+```
+
+### CLI
+
+```bash
+# Show all marketplaces and plugins with their enabled state
+zeroclaw plugins list
+```
+
+Sample output:
+```
+Plugin Marketplaces
+────────────────────────────────────────────────────────────
+  • anthropics/knowledge-work-plugins → github:anthropics/knowledge-work-plugins
+
+Available Plugins
+────────────────────────────────────────────────────────────
+  [enabled]  research-assistant v1.0.0 — Structured research, citation, and summarisation workflows.
+      marketplace: anthropics/knowledge-work-plugins  skills: search, summarize, cite
+  [disabled] writing-assistant v1.0.0 — Long-form writing, editing, and formatting support.
+      marketplace: anthropics/knowledge-work-plugins  skills: draft, edit, format
+
+1/2 plugin(s) enabled for this workspace.
+```
+
 ## Security-Relevant Defaults
 
 - deny-by-default channel allowlists (`[]` means deny all)

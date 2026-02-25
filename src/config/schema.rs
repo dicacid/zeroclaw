@@ -186,6 +186,13 @@ pub struct Config {
     /// Hardware configuration (wizard-driven physical world setup).
     #[serde(default)]
     pub hardware: HardwareConfig,
+
+    /// Plugin marketplace configuration (`[plugins]`).
+    ///
+    /// Declares knowledge-work plugin marketplaces (e.g. GitHub repos) and
+    /// controls which plugins are enabled for the current agent workspace.
+    #[serde(default)]
+    pub plugins: PluginsConfig,
 }
 
 // ── Delegate Agents ──────────────────────────────────────────────
@@ -377,6 +384,80 @@ pub struct SkillsConfig {
     /// `full` preserves legacy behavior. `compact` keeps context small and loads skills on demand.
     #[serde(default)]
     pub prompt_injection_mode: SkillsPromptInjectionMode,
+}
+
+// ── Plugin Marketplace Config ──────────────────────────────────────
+
+/// A single plugin marketplace source declared in `[[plugins.marketplaces]]`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+pub struct PluginMarketplaceConfig {
+    /// Human-readable label for the marketplace (e.g. `"anthropics/knowledge-work-plugins"`).
+    pub name: String,
+    /// GitHub repository in `owner/repo` format (e.g. `"anthropics/knowledge-work-plugins"`).
+    pub repo: String,
+    /// Optional sub-path inside the repository where plugin manifests live.
+    /// Defaults to the repository root when absent.
+    #[serde(default)]
+    pub path: Option<String>,
+}
+
+/// A plugin entry declared in `[[plugins.known_plugins]]`.
+///
+/// Declares a plugin from a specific marketplace so ZeroClaw can include it
+/// in the registry without requiring remote discovery on every startup.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+pub struct PluginEntryConfig {
+    /// Stable plugin identifier (used in `enabled_plugins` and CLI output).
+    pub id: String,
+    /// Name of the marketplace this plugin belongs to (must match a `[[plugins.marketplaces]]` name).
+    pub marketplace: String,
+    /// Optional human-readable display name. Defaults to `id` if absent.
+    #[serde(default)]
+    pub name: Option<String>,
+    /// Optional short description.
+    #[serde(default)]
+    pub description: Option<String>,
+    /// Optional version string. Defaults to `"0.1.0"` if absent.
+    #[serde(default)]
+    pub version: Option<String>,
+    /// Skills (capability names) this plugin exposes.
+    #[serde(default)]
+    pub skills: Vec<String>,
+}
+
+/// Plugin marketplace configuration (`[plugins]` section).
+///
+/// Declares one or more knowledge-work plugin marketplaces and controls which
+/// plugins are enabled for the current agent workspace.
+///
+/// Example `config.toml` snippet:
+/// ```toml
+/// [[plugins.marketplaces]]
+/// name = "anthropics/knowledge-work-plugins"
+/// repo = "anthropics/knowledge-work-plugins"
+///
+/// [[plugins.known_plugins]]
+/// id            = "research-assistant"
+/// marketplace   = "anthropics/knowledge-work-plugins"
+/// name          = "Research Assistant"
+/// description   = "Structured research, citation, and summarisation workflows."
+/// version       = "1.0.0"
+/// skills        = ["search", "summarize", "cite"]
+///
+/// [plugins]
+/// enabled_plugins = ["research-assistant"]
+/// ```
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+pub struct PluginsConfig {
+    /// Configured plugin marketplace sources.
+    #[serde(default)]
+    pub marketplaces: Vec<PluginMarketplaceConfig>,
+    /// Plugins declared from configured marketplaces.
+    #[serde(default)]
+    pub known_plugins: Vec<PluginEntryConfig>,
+    /// IDs of plugins that are enabled for the current agent workspace.
+    #[serde(default)]
+    pub enabled_plugins: Vec<String>,
 }
 
 /// Multimodal (image) handling configuration (`[multimodal]` section).
@@ -2839,6 +2920,7 @@ impl Default for Config {
             agents: HashMap::new(),
             hardware: HardwareConfig::default(),
             query_classification: QueryClassificationConfig::default(),
+            plugins: PluginsConfig::default(),
         }
     }
 }
@@ -3990,6 +4072,7 @@ default_temperature = 0.7
             peripherals: PeripheralsConfig::default(),
             agents: HashMap::new(),
             hardware: HardwareConfig::default(),
+            plugins: PluginsConfig::default(),
         };
 
         let toml_str = toml::to_string_pretty(&config).unwrap();
@@ -4159,6 +4242,7 @@ tool_dispatcher = "xml"
             peripherals: PeripheralsConfig::default(),
             agents: HashMap::new(),
             hardware: HardwareConfig::default(),
+            plugins: PluginsConfig::default(),
         };
 
         config.save().await.unwrap();
